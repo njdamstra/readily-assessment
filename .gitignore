@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Assessment source files (large PDFs)
+ENG #3/
+
+# Vercel
+.vercel/
+
+# Logs
+*.log
+
+# Zone identifiers (Windows/WSL)
+*.Zone.Identifier
+
+# Interview prep docs
+Phone_Interview_Paul_Transcript.md
+.vercel
+.env*.local
+
+# Lint cache
+.eslintcache
