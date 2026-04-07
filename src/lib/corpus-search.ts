@@ -22,14 +22,30 @@ function getSearchIndex(): MiniSearch {
       fields: ['text', 'title'],
       storeFields: ['docId', 'title', 'page', 'category', 'text'],
       idField: 'id',
+      searchOptions: {
+        fuzzy: 0.2,
+        prefix: false,
+      },
     })
   }
   return searchIndex
 }
 
-export function searchCorpus(query: string, topN = 5): CorpusMatch[] {
+/** Strip regulatory boilerplate to improve TF-IDF signal */
+function stripBoilerplate(query: string): string {
+  return query
+    .replace(/^does the p&p (state|address|describe|include|require) that\s*/i, '')
+    .replace(/\b(shall|must|should|is required to|are required to)\b/gi, '')
+    .replace(/\b(the|a|an|of|in|to|for|and|or|by|with|under|upon|its|their|this|that|these|those|such|any|all|each|every)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function searchCorpus(query: string, topN = 8): CorpusMatch[] {
   const index = getSearchIndex()
-  return index.search(query).slice(0, topN).map((result) => ({
+  const cleaned = stripBoilerplate(query)
+
+  const results = index.search(cleaned).slice(0, topN).map((result) => ({
     docId: result.docId,
     title: result.title,
     page: result.page,
@@ -37,4 +53,6 @@ export function searchCorpus(query: string, topN = 5): CorpusMatch[] {
     text: result.text,
     score: result.score,
   }))
+
+  return results
 }
