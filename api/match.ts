@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { searchCorpus, type CorpusMatch } from './lib/corpus-search'
-import { BatchResultSchema } from './schemas'
+import { searchCorpus, type CorpusMatch } from './lib/corpus-search.js'
+import { BatchResultSchema } from './schemas.js'
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
 

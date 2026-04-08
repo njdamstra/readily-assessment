@@ -25,7 +25,7 @@ const statusDropdownRef = ref<HTMLDivElement>()
 // Edit requirement state
 const isEditingRequirement = ref(false)
 const editText = ref('')
-const editReferenceSection = ref('')
+
 const editTextareaRef = ref<HTMLTextAreaElement>()
 
 // Delete confirmation state
@@ -36,7 +36,7 @@ const isEditingExplanation = ref(false)
 const editExplanationText = ref('')
 const explanationTextareaRef = ref<HTMLTextAreaElement>()
 
-const isEditing = computed(() => isEditingRequirement.value || isConfirmingDelete.value)
+const isEditing = computed(() => isEditingRequirement.value || isConfirmingDelete.value || isEditingExplanation.value)
 
 const statusConfig = {
   met: {
@@ -77,7 +77,6 @@ function handleClickOutside(e: MouseEvent) {
 
 function startEditRequirement() {
   editText.value = props.result.requirement.text
-  editReferenceSection.value = props.result.requirement.referenceSection ?? ''
   isEditingRequirement.value = true
   nextTick(() => editTextareaRef.value?.focus())
 }
@@ -85,7 +84,7 @@ function startEditRequirement() {
 function saveEditRequirement() {
   const trimmed = editText.value.trim()
   if (!trimmed) return
-  emit('edit-requirement', trimmed, editReferenceSection.value.trim() || null)
+  emit('edit-requirement', trimmed, props.result.requirement.referenceSection)
   isEditingRequirement.value = false
 }
 
@@ -99,7 +98,7 @@ function confirmDelete() {
 }
 
 function startEditExplanation() {
-  editExplanationText.value = (props.result as AuditResult).evidence?.relevanceExplanation ?? ''
+  editExplanationText.value = props.result.evidence?.relevanceExplanation ?? ''
   isEditingExplanation.value = true
   nextTick(() => explanationTextareaRef.value?.focus())
 }
@@ -144,7 +143,7 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
           aria-label="Change compliance status"
         >
           {{ statusConfig[result.status].label }}
-          <svg class="h-3 w-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="h-3 w-3 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
           </svg>
         </button>
@@ -162,7 +161,7 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
             :aria-selected="result.status === statusOption"
             @click="emit('update-status', statusOption); isStatusDropdownOpen = false"
             :class="cn(
-              'flex w-full items-center gap-2 px-3 py-1.5 text-xs transition-colors',
+              'flex w-full items-center gap-2 px-3 py-1.5 text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none',
               result.status === statusOption
                 ? 'bg-gray-50 font-medium text-gray-900'
                 : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
@@ -182,14 +181,14 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
       <button
         @click="emit('retry')"
         :disabled="isRetrying || isProcessing || isEditing"
-        class="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        class="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 focus-visible:outline-none"
         :aria-label="isRetrying ? 'Re-analyzing requirement' : 'Re-analyze this requirement'"
       >
-        <svg v-if="isRetrying" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+        <svg v-if="isRetrying" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
-        <svg v-else class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg v-else class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182M2.985 19.644l3.182-3.182" />
         </svg>
       </button>
@@ -198,10 +197,10 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
       <button
         @click="emit('open-search')"
         :disabled="isEditing"
-        class="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        class="p-1 text-gray-400 hover:text-primary-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 focus-visible:outline-none"
         aria-label="Search for evidence"
       >
-        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
         </svg>
       </button>
@@ -252,7 +251,7 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
       <button
         v-if="result.evidence || result.auditorNotes || result.alternateEvidence.length > 0"
         @click="isExpanded = !isExpanded"
-        class="p-1 text-gray-400 hover:text-gray-600 transition-colors"
+        class="p-1 text-gray-400 hover:text-gray-600 transition-colors focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 focus-visible:outline-none"
         :aria-expanded="isExpanded"
         aria-label="Toggle evidence details"
       >
@@ -277,18 +276,6 @@ onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside))
           @keydown.meta.enter="saveEditRequirement"
           @keydown.ctrl.enter="saveEditRequirement"
         />
-        <div class="flex items-center gap-2">
-          <label class="text-xs text-gray-500 whitespace-nowrap">Ref:</label>
-          <input
-            v-model="editReferenceSection"
-            type="text"
-            placeholder="e.g. APL 25-008, page 1"
-            class="flex-1 rounded border border-gray-300 px-2 py-1 text-xs text-gray-700 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
-            @keydown.escape="cancelEditRequirement"
-            @keydown.meta.enter="saveEditRequirement"
-            @keydown.ctrl.enter="saveEditRequirement"
-          />
-        </div>
         <div class="flex items-center gap-2">
           <button
             @click="saveEditRequirement"

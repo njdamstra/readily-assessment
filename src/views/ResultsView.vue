@@ -218,6 +218,7 @@ function handleAttachEvidence(evidence: Evidence) {
             rows="3"
             placeholder="Enter the requirement text..."
             class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 resize-y"
+            @keydown.escape="cancelAddForm"
             @keydown.meta.enter="handleAddRequirement"
             @keydown.ctrl.enter="handleAddRequirement"
           />
@@ -232,6 +233,7 @@ function handleAttachEvidence(evidence: Evidence) {
             type="text"
             placeholder="e.g. APL 25-008, page 1"
             class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            @keydown.escape="cancelAddForm"
             @keydown.enter="handleAddRequirement"
           />
         </div>

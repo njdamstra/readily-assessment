@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { extractText } from 'unpdf'
-import { getRawBody, parseMultipartBuffer } from './lib/parse-multipart'
+import { getRawBody, parseMultipartBuffer } from './lib/parse-multipart.js'
 
 export const config = {
   api: {
