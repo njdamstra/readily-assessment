@@ -24,8 +24,8 @@ Rules:
   fields, headers, footers, and page numbers
 - Multi-line requirements: if the text continues across lines without a new
   number prefix, it is part of the same requirement
-- This document contains approximately 64 numbered requirements. If you
-  extract significantly fewer, re-examine the text for missed items.
+- If you extract significantly fewer requirements than expected, re-examine
+  the text for missed items.
 
 Output ONLY a JSON array, no other text.`
 
@@ -46,26 +46,47 @@ Return a JSON array of requirements with this exact schema:
 ]`
 }
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
+const MAX_TEXT_LENGTH = 200_000 // ~50K tokens
+
 function parseMultipartFile(req: VercelRequest): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const busboy = Busboy({ headers: req.headers })
+    let settled = false
+    const busboy = Busboy({
+      headers: req.headers,
+      limits: { fileSize: MAX_FILE_SIZE, files: 1 },
+    })
     const chunks: Buffer[] = []
     let fileFound = false
 
-    busboy.on('file', (fieldname: string, stream: NodeJS.ReadableStream) => {
+    busboy.on('file', (fieldname, stream, info) => {
       if (fieldname !== 'file') {
-        ;(stream as NodeJS.ReadableStream & { resume(): void }).resume()
+        stream.resume()
+        return
+      }
+      if (info.mimeType !== 'application/pdf') {
+        stream.resume()
+        if (!settled) { settled = true; reject(new Error('Only PDF files are accepted')) }
         return
       }
       fileFound = true
       stream.on('data', (chunk: Buffer) => chunks.push(chunk))
-      stream.on('end', () => resolve(Buffer.concat(chunks)))
-      stream.on('error', reject)
+      stream.on('limit', () => {
+        if (!settled) { settled = true; reject(new Error('File too large')) }
+      })
+      stream.on('end', () => {
+        if (!settled) { settled = true; resolve(Buffer.concat(chunks)) }
+      })
+      stream.on('error', (err) => {
+        if (!settled) { settled = true; reject(err) }
+      })
     })
 
-    busboy.on('error', reject)
+    busboy.on('error', (err) => {
+      if (!settled) { settled = true; reject(err) }
+    })
     busboy.on('finish', () => {
-      if (!fileFound) reject(new Error('No file field in upload'))
+      if (!settled && !fileFound) { settled = true; reject(new Error('No file field in upload')) }
     })
 
     req.pipe(busboy)
@@ -86,6 +107,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (mergedText.trim().length < 200) {
       return res.status(400).json({
         error: 'PDF appears to be scanned or image-based. Please upload a text-based PDF.',
+      })
+    }
+
+    if (mergedText.length > MAX_TEXT_LENGTH) {
+      return res.status(400).json({
+        error: 'PDF is too large to process. Maximum ~100 pages supported.',
       })
     }
 
@@ -115,6 +142,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (err instanceof Error && err.message === 'No file field in upload') {
       return res.status(400).json({ error: 'No PDF file provided' })
     }
+    if (err instanceof Error && err.message === 'Only PDF files are accepted') {
+      return res.status(400).json({ error: 'Only PDF files are accepted' })
+    }
+    if (err instanceof Error && err.message === 'File too large') {
+      return res.status(413).json({ error: 'PDF exceeds 10MB size limit' })
+    }
     if (err instanceof Anthropic.APIError) {
       const status = err.status === 429 ? 429 : 502
       return res.status(status).json({
@@ -124,7 +157,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : 'AI service error during requirement extraction',
       })
     }
-    console.error('Extract error:', err)
+    console.error('Extract error:', err instanceof Error ? err.message : 'Unknown error')
     return res.status(500).json({ error: 'Internal server error during extraction' })
   }
 }

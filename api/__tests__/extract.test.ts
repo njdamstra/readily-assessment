@@ -75,7 +75,7 @@ function mockBusboyForFile(fileData: Buffer) {
               },
               resume() {},
             }
-            setTimeout(() => cb('file', stream, {}), 0)
+            setTimeout(() => cb('file', stream, { mimeType: 'application/pdf' }), 0)
           }
           return obj
         },

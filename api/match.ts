@@ -135,12 +135,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(502).json({ error: 'LLM response could not be parsed' })
     }
 
-    // Zip results with original requirements and fill totalPages
-    const results = parsed.results.map((result, i) => ({
-      ...result,
-      requirement: requirements[i]!,
-      evidence: result.evidence ? { ...result.evidence, totalPages: 0 } : null,
-    }))
+    // Zip results with original requirements, fill totalPages, handle count mismatch
+    const results = requirements.map((req, i) => {
+      const llmResult = parsed.results[i]
+      if (!llmResult) {
+        return {
+          requirement: req,
+          status: 'needs_review' as const,
+          confidence: 0,
+          evidence: null,
+          alternateEvidence: [],
+          auditorNotes: 'LLM did not return a result for this requirement.',
+        }
+      }
+      return {
+        ...llmResult,
+        requirement: req,
+        evidence: llmResult.evidence ? { ...llmResult.evidence, totalPages: 0 } : null,
+        alternateEvidence: llmResult.alternateEvidence.map((e) => ({ ...e, totalPages: 0 })),
+      }
+    })
 
     return res.status(200).json({ results })
   } catch (err) {
@@ -153,7 +167,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : 'AI service error during evidence matching',
       })
     }
-    console.error('Match error:', err)
+    console.error('Match error:', err instanceof Error ? err.message : 'Unknown error')
     return res.status(500).json({ error: 'Internal server error during matching' })
   }
 }
