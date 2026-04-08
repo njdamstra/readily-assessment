@@ -46,12 +46,12 @@ This means: **ship a functional app with thoughtful UX, not a technically perfec
 
 ### Pre-Work (Before the Clock Starts) -- ~15 min
 
-| Task | Details |
-|------|---------|
-| Scaffold the project | `npm create vue@latest policyaudit -- --typescript`, add Tailwind, push to GitHub |
-| Vercel setup | Import repo into Vercel, confirm auto-deploy works |
-| Install deps | `unpdf`, `@anthropic-ai/sdk`, `minisearch` |
-| Pre-process policy corpus | Run a script to extract text from all 373 policy PDFs into a MiniSearch index (`corpus-index.json`) with per-page text, policy ID, title, category, and page numbers |
+| Task | Details | Status |
+|------|---------|--------|
+| Scaffold the project | `npm create vue@latest policyaudit -- --typescript`, add Tailwind, push to GitHub | DONE |
+| Vercel setup | Import repo into Vercel, confirm auto-deploy works | DONE (vercel.json configured) |
+| Install deps | `unpdf`, `@anthropic-ai/sdk`, `minisearch`, `zod`, `clsx`, `tailwind-merge` | DONE |
+| Pre-process policy corpus | Run a script to extract text from all 373 policy PDFs into a MiniSearch index (`corpus-index.json`) with per-page text, policy ID, title, category, and page numbers | DONE — 3,632 pages indexed from 373 docs (15MB), 10 categories |
 
 > **Pre-processing the corpus is NOT cheating.** The prompt says "use any AI tools." The policies are provided as static input. Pre-indexing them is what any production system would do. This is analogous to building a database before running queries against it.
 
@@ -61,13 +61,13 @@ This means: **ship a functional app with thoughtful UX, not a technically perfec
 
 **Goal:** Upload a PDF, extract requirements, search corpus, return structured results via two clean API endpoints.
 
-| Min | Task | Output |
-|-----|------|--------|
-| 0-10 | Build `/api/extract` Vercel endpoint | Accepts PDF via FormData, returns extracted requirements |
-| 10-20 | Integrate `unpdf` for per-page text extraction | `string[]` with one entry per page, plus `totalPages` |
-| 20-30 | Build requirement extraction prompt + Haiku call | Array of `Requirement` objects via `zodOutputFormat()` |
-| 30-40 | Build `/api/match` Vercel endpoint | Accepts batch of requirements, returns `AuditResult[]` |
-| 40-50 | Integrate MiniSearch corpus lookup + Sonnet evidence matching | Batched results with citations, confidence, auditor notes |
+| Min | Task | Output | Status |
+|-----|------|--------|--------|
+| 0-10 | Build `/api/extract` Vercel endpoint | Accepts PDF via FormData, returns extracted requirements | DONE |
+| 10-20 | Integrate `unpdf` for per-page text extraction | `string[]` with one entry per page, plus `totalPages` | DONE |
+| 20-30 | Build requirement extraction prompt + Haiku call | Array of `Requirement` objects via `zodOutputFormat()` | DONE |
+| 30-40 | Build `/api/match` Vercel endpoint | Accepts batch of requirements, returns `AuditResult[]` | DONE |
+| 40-50 | Integrate MiniSearch corpus lookup + Sonnet evidence matching | Batched results with citations, confidence, auditor notes | DONE |
 
 **Architecture: Client-Side Batch Orchestration (NOT SSE)**
 
@@ -113,20 +113,20 @@ Client (Vue 3 SPA)                    Vercel Serverless
 
 **Goal:** A clean, professional interface that demonstrates product intuition.
 
-| Min | Task | Output |
-|-----|------|--------|
-| 50-60 | Build the Upload screen (drag-and-drop + file picker) | Landing page with clear CTA |
-| 60-75 | Build the Results Dashboard (summary bar + requirement cards) | Shows Met/Not Met/Needs Review counts updating in real-time |
-| 75-85 | Build RequirementCard with expandable evidence | Shows citation with policy ID, page, verbatim quote |
-| 85-100 | Loading states, progress indicator, error handling | Professional feel during the ~25s processing time |
+| Min | Task | Output | Status |
+|-----|------|--------|--------|
+| 50-60 | Build the Upload screen (drag-and-drop + file picker) | Landing page with clear CTA | STUB (placeholder text only) |
+| 60-75 | Build the Results Dashboard (summary bar + requirement cards) | Shows Met/Not Met/Needs Review counts updating in real-time | STUB (placeholder text only) |
+| 75-85 | Build RequirementCard with expandable evidence | Shows citation with policy ID, page, verbatim quote | NOT STARTED (components/ empty) |
+| 85-100 | Loading states, progress indicator, error handling | Professional feel during the ~25s processing time | NOT STARTED |
 
 ### Phase 3: Polish (20 min)
 
-| Min | Task | Output |
-|-----|------|--------|
-| 100-108 | Card entrance animations with `<TransitionGroup>` | Cards slide/fade in as batch results arrive |
-| 108-114 | Filter by status (All / Met / Not Met / Needs Review) | Dropdown or tab filter on the results list |
-| 114-120 | Final responsive check, dark mode basics, deploy | Clean deployment to Vercel |
+| Min | Task | Output | Status |
+|-----|------|--------|--------|
+| 100-108 | Card entrance animations with `<TransitionGroup>` | Cards slide/fade in as batch results arrive | NOT STARTED |
+| 108-114 | Filter by status (All / Met / Not Met / Needs Review) | Dropdown or tab filter on the results list | NOT STARTED |
+| 114-120 | Final responsive check, deploy | Clean deployment to Vercel | NOT STARTED |
 
 **Key principle:** Get end-to-end working by minute 50. Spend minutes 50-120 on UI and polish. A working pipeline with ugly UI is worse than a polished UI with a simple pipeline.
 
@@ -173,31 +173,36 @@ policyaudit/
   public/
     (static assets only)
   data/
-    corpus-index.json              # Pre-built MiniSearch index (all 373 PDFs)
+    corpus-index.json              # DONE — 15MB MiniSearch index, 3632 pages, 373 docs, 10 categories
   src/
-    App.vue                        # Root: routes between Upload and Results
+    App.vue                        # DONE — Root: conditional rendering (v-if) between Upload and Results (no router)
+    assets/
+      main.css                     # DONE — OKLCH color tokens + @theme block
+    utils/
+      cn.ts                        # DONE — clsx + tailwind-merge class merger
     views/
-      UploadView.vue               # File upload + drag-and-drop
-      ResultsView.vue              # Summary bar + requirement list + filters
+      UploadView.vue               # STUB — placeholder text only
+      ResultsView.vue              # STUB — placeholder text only
     components/
-      RequirementCard.vue          # Individual requirement + expandable evidence
+      RequirementCard.vue          # NOT STARTED — empty dir
     composables/
-      useAudit.ts                  # Client-side batch orchestration logic
+      useAudit.ts                  # DONE — batch orchestration logic (Phase 2: added requirements reset)
     types/
-      audit.ts                     # TypeScript interfaces
+      audit.ts                     # DONE — TypeScript interfaces
     lib/
-      corpus-search.ts             # MiniSearch wrapper for corpus queries
+      corpus-search.ts             # DONE — MiniSearch wrapper with boilerplate stripping, topN=8
+    # router/ — REMOVED (Phase 2: replaced with conditional rendering in App.vue)
   api/
-    extract.ts                     # Vercel serverless: PDF → requirements
-    match.ts                       # Vercel serverless: requirements → evidence
+    extract.ts                     # DONE — PDF upload → unpdf → Haiku extraction → Requirement[]
+    match.ts                       # DONE — corpus search → Sonnet matching → AuditResult[]
+    schemas.ts                     # DONE — Zod schemas for zodOutputFormat (shared by both endpoints)
   scripts/
-    preprocess-corpus.ts           # One-time: 373 PDFs → MiniSearch index
-  vercel.json
-  package.json
-  tailwind.config.ts
+    preprocess-corpus.ts           # DONE — One-time: 373 PDFs → MiniSearch index
+  vercel.json                      # DONE — maxDuration 60, includeFiles data/**
+  package.json                     # DONE — all deps installed (incl. busboy)
 ```
 
-**4 Vue files, 2 API endpoints, 1 composable, 1 types file, 1 lib file.** That's it. No feature flags, no abstractions, no separate badge/progress components.
+**4 Vue files, 2 API endpoints, 1 composable, 1 types file, 1 lib file, 1 utility.** Plus color tokens and preprocessing script.
 
 ### Data Flow Walkthrough
 
@@ -515,7 +520,7 @@ const response = await client.messages.parse({
   max_tokens: 8192,
   system: EVIDENCE_MATCHING_SYSTEM_PROMPT,
   messages: [{ role: 'user', content: batchPrompt }],
-  output_format: zodOutputFormat(BatchResultSchema),
+  output_config: { format: zodOutputFormat(BatchResultSchema) },
   timeout: 55_000, // Stay under Vercel's 60s limit
 })
 
@@ -654,7 +659,7 @@ export function searchCorpus(query: string, topN = 5): CorpusMatch[] {
 {
   "functions": {
     "api/*.ts": {
-      "maxDuration": 15,
+      "maxDuration": 60,
       "includeFiles": "data/**"
     }
   }
@@ -848,7 +853,7 @@ export function useAudit() {
 |---------|---------------|----------------|
 | **Sort by Confidence** | Surface the weakest matches that need human attention | Sort toggle: by requirement number vs by confidence (ascending) |
 | **Card Animations** | Professional feel, shows polish | `<TransitionGroup>` with Tailwind `opacity-0 translate-y-4` → `opacity-100 translate-y-0` |
-| **Dark Mode** | Shows attention to design craft | Tailwind `dark:` variants on all colors |
+| ~~**Dark Mode**~~ | ~~Shows attention to design craft~~ | **DESCOPED — light mode only** |
 
 #### Tier 4: Document but Don't Build (Interview Talking Points)
 
@@ -1041,7 +1046,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 {
   "functions": {
     "api/*.ts": {
-      "maxDuration": 15,
+      "maxDuration": 60,
       "includeFiles": "data/**"
     }
   }

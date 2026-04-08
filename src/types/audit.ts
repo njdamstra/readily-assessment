@@ -2,14 +2,13 @@ export interface Requirement {
   number: number
   text: string
   referenceSection: string | null
-  category: 'structured' | 'narrative'
+  category: 'structured'
 }
 
 export interface Evidence {
   policyId: string
   policyTitle: string
   pageNumber: number
-  totalPages: number
   quotedExcerpt: string
   relevanceExplanation: string
 }
@@ -31,4 +30,25 @@ export interface AuditSummary {
   needsReview: number
   overallComplianceRate: number
   processedAt: string
+}
+
+export type AuditPhase = 'idle' | 'parsing' | 'extracting' | 'matching' | 'done'
+
+export interface ExtractionProgress {
+  pagesProcessed: number
+  totalPages: number
+}
+
+export interface AuditWarning {
+  message: string
+  skippedPages: number[]
+}
+
+export interface CorpusSearchResult {
+  docId: string
+  title: string
+  page: number
+  category: string
+  text: string
+  score: number
 }

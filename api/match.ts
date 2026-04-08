@@ -1,10 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { searchCorpus, type CorpusMatch } from '../src/lib/corpus-search'
+import { searchCorpus, type CorpusMatch } from './lib/corpus-search'
 import { BatchResultSchema } from './schemas'
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2 })
+const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 3 })
 
 const MATCHING_SYSTEM_PROMPT = `You are a healthcare compliance auditor evaluating whether regulatory
 requirements are satisfied by policy documents.
@@ -82,8 +82,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     const { requirements } = req.body as { requirements?: RequirementInput[] }
 
-    if (!Array.isArray(requirements) || requirements.length === 0 || requirements.length > 8) {
-      return res.status(400).json({ error: 'Requirements must be an array of 1-8 items' })
+    if (!Array.isArray(requirements) || requirements.length === 0 || requirements.length > 4) {
+      return res.status(400).json({ error: 'Requirements must be an array of 1-4 items' })
     }
 
     // Search corpus for each requirement and collect all matches
@@ -121,7 +121,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const response = await client.messages.parse(
       {
-        model: 'claude-sonnet-4-6-20250514',
+        model: 'claude-haiku-4-5-20251001',
         max_tokens: 8192,
         system: MATCHING_SYSTEM_PROMPT,
         messages: [{ role: 'user', content: batchPrompt }],
@@ -135,7 +135,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(502).json({ error: 'LLM response could not be parsed' })
     }
 
-    // Zip results with original requirements, fill totalPages, handle count mismatch
+    // Zip results with original requirements, handle count mismatch
     const results = requirements.map((req, i) => {
       const llmResult = parsed.results[i]
       if (!llmResult) {
@@ -151,14 +151,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return {
         ...llmResult,
         requirement: req,
-        evidence: llmResult.evidence ? { ...llmResult.evidence, totalPages: 0 } : null,
-        alternateEvidence: llmResult.alternateEvidence.map((e) => ({ ...e, totalPages: 0 })),
       }
     })
 
     return res.status(200).json({ results })
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
+      console.error('Anthropic API error:', err.status, err.message)
       const status = err.status === 429 ? 429 : 502
       return res.status(status).json({
         error:

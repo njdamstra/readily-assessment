@@ -12,7 +12,9 @@ Healthcare compliance audit web app. Upload a regulatory PDF → extract require
 - **Search:** MiniSearch (TF-IDF, pre-built index of 373 policy PDFs)
 - **LLM:** Anthropic SDK (`@anthropic-ai/sdk`) — Haiku for extraction, Sonnet for matching
 - **Validation:** Zod schemas with `zodOutputFormat()` for structured LLM output
+- **Styling Utils:** `cn()` from `src/utils/cn.ts` (clsx + tailwind-merge) for all class merging
 - **Deployment:** Vercel (auto-deploy from GitHub)
+- **Status Colors:** met=`success-*`, not_met=`error-*`, needs_review=`warning-*`, processing=`primary-*` (OKLCH tokens in `src/assets/main.css`)
 
 ## Architecture
 Two serverless endpoints + client-side batch orchestration:
@@ -68,12 +70,29 @@ ANTHROPIC_API_KEY=sk-ant-...   # Set in Vercel dashboard, never commit
 
 ## Commands
 ```bash
-npm run dev                     # Vite dev server
+# Local Development
+npm run dev                     # Vite dev server (frontend only)
+npx vercel dev                  # Full local dev WITH serverless API routes (use this)
+
+# Quality Checks
+npm run type-check              # vue-tsc type checking
+npm run lint                    # oxlint + eslint with auto-fix
+npm run format                  # Prettier formatting
+npm run build                   # Type-check + production build (both in parallel)
+npm run test:unit               # Vitest unit tests
+
+# Deploy
+npx vercel                      # Preview deployment (returns a test URL)
+npx vercel --prod               # Production deployment
+
+# Corpus
 npx tsx scripts/preprocess-corpus.ts  # Build corpus index (run once before deploy)
-vercel dev                      # Local dev with serverless functions
-npm run type-check              # vue-tsc
-npm run lint                    # oxlint + eslint
 ```
+
+## Deployment
+- **Vercel Project:** readily (njdamstra-3232s-projects)
+- **Production URL:** https://readily-eight.vercel.app
+- **GitHub Repo:** https://github.com/njdamstra/readily-assessment (Vercel git integration pending — deploy manually with `npx vercel --prod`)
 
 ## Do NOT
 - Over-engineer: no abstractions, no feature flags, no separate badge/progress components
